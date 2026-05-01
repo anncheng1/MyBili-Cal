@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Bili Calc"/>
+<meta name="theme-color" content="#134d41"/>
+<meta name="description" content="AAP bilirubin PT/ET threshold calculator for infants ≥35 weeks. Hospital Miri NICU."/>
+<link rel="manifest" href="manifest.json"/>
+<!-- iOS home screen icons -->
+<link rel="apple-touch-icon" href="icon-192.svg"/>
+<title>Bilirubin Calculator · Hospital Miri NICU</title>
+<style>
+  :root {
+    --teal: #1a6b5a;
+    --teal-dark: #134d41;
+    --teal-light: #e8f5f1;
+    --teal-mid: #2d8a73;
+    --gold: #c9933a;
+    --gold-light: #fdf3e3;
+    --red: #b91c1c;
+    --red-light: #fff1f2;
+    --amber: #b45309;
+    --amber-light: #fffbeb;
+    --green: #166534;
+    --green-light: #f0fdf4;
+    --grey: #6b7280;
+    --grey-light: #f3f4f6;
+    --border: #e5e7eb;
+    --white: #ffffff;
+    --text: #1f2937;
+    --radius: 14px;
+    --shadow: 0 2px 16px rgba(0,0,0,0.09);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { font-size: 15px; }
+  body {
+    font-family: 'Georgia', 'Palatino', serif;
+    background: #f0f4f3;
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 32px;
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, var(--teal-dark) 0%, var(--teal) 60%, var(--teal-mid) 100%);
+    padding: 20px 18px 18px;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: -30px; right: -30px;
+    width: 130px; height: 130px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.06);
+  }
+  .header::after {
+    content: '';
+    position: absolute;
+    bottom: -20px; left: 30px;
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.04);
+  }
+  .header-eyebrow {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    color: rgba(255,255,255,0.6);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    font-family: 'Courier New', monospace;
+  }
+  .header h1 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.2;
+    margin-bottom: 4px;
+  }
+  .header-sub {
+    font-size: 12px;
+    color: rgba(255,255,255,0.65);
+    font-style: italic;
+  }
+  .hospital-badge {
+    display: inline-block;
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 20px;
+    padding: 3px 10px;
+    font-size: 10px;
+    font-weight: 700;
+    color: rgba(255,255,255,0.85);
+    letter-spacing: 0.08em;
+    margin-top: 10px;
+    font-family: 'Courier New', monospace;
+  }
+
+  .wrap { max-width: 520px; margin: 0 auto; padding: 0 14px; }
+
+  /* Cards */
+  .card {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 18px 16px;
+    margin-top: 14px;
+    box-shadow: var(--shadow);
+  }
+  .card-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--grey);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    font-family: 'Courier New', monospace;
+  }
+
+  /* Risk toggle */
+  .risk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  .risk-btn {
+    padding: 12px 8px;
+    border-radius: 11px;
+    border: 2px solid var(--border);
+    background: var(--grey-light);
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--grey);
+    text-align: center;
+    line-height: 1.35;
+    transition: all 0.18s;
+  }
+  .risk-btn.active-safe {
+    border-color: var(--teal);
+    background: var(--teal-light);
+    color: var(--teal-dark);
+  }
+  .risk-btn.active-risk {
+    border-color: var(--red);
+    background: var(--red-light);
+    color: var(--red);
+  }
+  .risk-dot { font-size: 16px; display: block; margin-bottom: 4px; }
+
+  /* Age input */
+  .age-row { display: flex; align-items: baseline; gap: 8px; margin-bottom: 14px; }
+  .age-input {
+    width: 88px;
+    font-size: 36px;
+    font-weight: 800;
+    color: var(--teal);
+    border: none;
+    border-bottom: 3px solid var(--teal);
+    background: transparent;
+    font-family: inherit;
+    outline: none;
+    padding: 2px 4px;
+    text-align: center;
+  }
+  .age-unit { font-size: 14px; color: var(--grey); font-weight: 600; }
+  .quickpick { display: flex; gap: 7px; flex-wrap: wrap; }
+  .qbtn {
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1.5px solid var(--border);
+    background: var(--grey-light);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    color: #374151;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .qbtn.active {
+    border-color: var(--teal);
+    background: var(--teal);
+    color: #fff;
+  }
+
+  /* Gestation */
+  .gest-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+  .gbtn {
+    padding: 10px 4px;
+    border-radius: 10px;
+    border: 2px solid var(--border);
+    background: var(--grey-light);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    color: #374151;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+  .gbtn.active {
+    border-color: var(--teal);
+    background: var(--teal);
+    color: #fff;
+  }
+
+  /* Unit toggle */
+  .unit-row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .ubtn {
+    padding: 5px 14px;
+    border-radius: 20px;
+    border: 1.5px solid var(--border);
+    background: var(--white);
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--grey);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .ubtn.active {
+    border-color: var(--teal);
+    background: var(--teal);
+    color: #fff;
+  }
+
+  /* Result thresholds */
+  .thresh-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; }
+  .thresh-box {
+    border-radius: 12px;
+    padding: 16px 12px;
+    text-align: center;
+  }
+  .thresh-box.pt { background: var(--amber-light); border: 1.5px solid #fde68a; }
+  .thresh-box.et { background: var(--red-light); border: 1.5px solid #fecaca; }
+  .thresh-type {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-family: 'Courier New', monospace;
+    margin-bottom: 6px;
+  }
+  .thresh-box.pt .thresh-type { color: var(--amber); }
+  .thresh-box.et .thresh-type { color: var(--red); }
+  .thresh-val { font-size: 30px; font-weight: 800; line-height: 1; }
+  .thresh-box.pt .thresh-val { color: var(--amber); }
+  .thresh-box.et .thresh-val { color: var(--red); }
+  .thresh-unit { font-size: 11px; margin-top: 2px; opacity: 0.75; }
+  .thresh-alt { font-size: 11px; color: var(--grey); margin-top: 6px; }
+
+  /* TSB checker */
+  .divider { height: 1.5px; background: var(--grey-light); margin: 16px 0; }
+  .tsb-label { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; color: var(--grey); text-transform: uppercase; font-family: 'Courier New', monospace; margin-bottom: 10px; }
+  .tsb-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .tsb-input {
+    width: 110px;
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--teal);
+    border: none;
+    border-bottom: 2.5px solid var(--teal);
+    background: transparent;
+    font-family: inherit;
+    outline: none;
+    padding: 2px 4px;
+  }
+  .badge {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+  .badge-ok { background: var(--green-light); color: var(--green); border: 1.5px solid #bbf7d0; }
+  .badge-pt { background: var(--amber-light); color: var(--amber); border: 1.5px solid #fde68a; }
+  .badge-et { background: var(--red-light); color: var(--red); border: 1.5px solid #fecaca; }
+
+  /* Gauge */
+  .gauge-wrap { margin: 4px 0 8px; }
+  .gauge-track {
+    height: 11px;
+    border-radius: 8px;
+    background: var(--grey-light);
+    position: relative;
+    overflow: visible;
+  }
+  .gauge-fill {
+    height: 100%;
+    border-radius: 8px;
+    transition: width 0.4s cubic-bezier(.4,0,.2,1);
+    position: absolute; top: 0; left: 0;
+  }
+  .gauge-marker {
+    position: absolute;
+    top: -4px;
+    width: 3px;
+    height: 19px;
+    border-radius: 2px;
+    transform: translateX(-50%);
+  }
+  .gauge-legends {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    margin-top: 5px;
+    font-family: 'Courier New', monospace;
+    font-weight: 700;
+  }
+
+  /* Reference table */
+  .ref-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .ref-table th {
+    padding: 8px 8px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-align: center;
+    font-family: 'Courier New', monospace;
+  }
+  .ref-table th:first-child { background: var(--teal-dark); color: #fff; border-radius: 8px 0 0 0; }
+  .ref-table th:nth-child(2) { background: #92400e; color: #fff; }
+  .ref-table th:last-child { background: var(--red); color: #fff; border-radius: 0 8px 0 0; }
+  .ref-table td { padding: 9px 8px; text-align: center; border-bottom: 1px solid var(--grey-light); }
+  .ref-table tr.highlight td { background: var(--teal-light); font-weight: 800; }
+  .ref-table tr.highlight td:first-child { color: var(--teal-dark); }
+  .ref-table td:nth-child(2) { color: #92400e; }
+  .ref-table td:last-child { color: var(--red); }
+
+  /* Notes */
+  .note {
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-top: 12px;
+    font-size: 12px;
+    line-height: 1.55;
+  }
+  .note-green { background: var(--green-light); border: 1.5px solid #bbf7d0; color: var(--green); }
+  .note-amber { background: var(--amber-light); border: 1.5px solid #fde68a; color: #7c3d00; }
+  .note-red { background: var(--red-light); border: 1.5px solid #fecaca; color: #7f1d1d; }
+  .note strong { font-weight: 800; }
+
+  .footer {
+    text-align: center;
+    font-size: 11px;
+    color: var(--grey);
+    margin-top: 22px;
+    font-style: italic;
+    padding: 0 14px;
+  }
+
+  /* Animations */
+  @keyframes fadeIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+  .card { animation: fadeIn 0.35s ease both; }
+
+
+  /* DateTime calculator */
+  .datetime-section { margin-top: 14px; border-top: 1.5px solid var(--grey-light); padding-top: 14px; }
+  .dt-toggle-row { display: flex; align-items: center; gap: 10px; margin-bottom: 0; }
+  .dt-toggle-label { font-size: 12px; font-weight: 700; color: var(--teal); cursor: pointer; flex: 1; }
+  .dt-toggle-hint { font-size: 11px; color: var(--grey); font-style: italic; }
+  .toggle-switch { position: relative; width: 42px; height: 24px; flex-shrink: 0; }
+  .toggle-switch input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider {
+    position: absolute; cursor: pointer; inset: 0;
+    background: #d1d5db; border-radius: 24px; transition: 0.2s;
+  }
+  .toggle-slider:before {
+    content: ''; position: absolute;
+    height: 18px; width: 18px; left: 3px; bottom: 3px;
+    background: white; border-radius: 50%; transition: 0.2s;
+  }
+  .toggle-switch input:checked + .toggle-slider { background: var(--teal); }
+  .toggle-switch input:checked + .toggle-slider:before { transform: translateX(18px); }
+
+  .dt-fields { margin-top: 14px; display: none; }
+  .dt-fields.visible { display: block; }
+  .dt-row { margin-bottom: 12px; }
+  .dt-row-label {
+    font-size: 10px; font-weight: 800; letter-spacing: 0.12em;
+    color: var(--grey); text-transform: uppercase;
+    font-family: 'Courier New', monospace; margin-bottom: 6px; display: block;
+  }
+  .dt-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .dt-input {
+    width: 100%; padding: 10px 10px;
+    border: 1.5px solid var(--border); border-radius: 10px;
+    font-size: 14px; font-family: inherit; color: var(--text);
+    background: var(--grey-light); outline: none;
+    transition: border-color 0.15s;
+  }
+  .dt-input:focus { border-color: var(--teal); background: #fff; }
+  .dt-input.filled { border-color: var(--teal-mid); background: #fff; }
+
+  .hol-result {
+    background: var(--teal); color: #fff;
+    border-radius: 12px; padding: 14px 16px;
+    margin-top: 14px; display: none;
+    align-items: center; gap: 14px;
+  }
+  .hol-result.visible { display: flex; }
+  .hol-num { font-size: 36px; font-weight: 800; line-height: 1; }
+  .hol-detail { flex: 1; }
+  .hol-unit { font-size: 13px; opacity: 0.85; margin-top: 2px; }
+  .hol-breakdown { font-size: 11px; opacity: 0.7; margin-top: 4px; font-family: 'Courier New', monospace; }
+  .hol-apply-btn {
+    background: rgba(255,255,255,0.2); border: 1.5px solid rgba(255,255,255,0.5);
+    color: #fff; border-radius: 20px; padding: 7px 14px;
+    font-size: 12px; font-weight: 800; cursor: pointer; font-family: inherit;
+    white-space: nowrap; flex-shrink: 0; transition: background 0.15s;
+  }
+  .hol-apply-btn:active { background: rgba(255,255,255,0.35); }
+  .hol-error {
+    background: var(--red-light); border: 1.5px solid #fecaca;
+    color: var(--red); border-radius: 10px; padding: 10px 14px;
+    font-size: 12px; margin-top: 12px; display: none;
+  }
+  .hol-error.visible { display: block; }
+
+  /* Touch-friendly tap areas */
+  button { -webkit-appearance: none; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-eyebrow">Hospital Miri NICU · Neonatology</div>
+  <h1>Bilirubin Threshold<br>Calculator</h1>
+  <div class="header-sub">PT &amp; ET thresholds · Infants ≥35 weeks</div>
+  <div class="hospital-badge">AAP Guidelines · Offline Tool</div>
+</div>
+
+<div class="wrap">
+
+  <!-- Risk Mode -->
+  <div class="card">
+    <div class="card-label">Neurotoxicity Risk Factors</div>
+    <div class="risk-grid">
+      <button class="risk-btn active-safe" id="btn-norisk" onclick="setRisk('none')">
+        <span class="risk-dot">🟢</span>
+        No Risk Factors
+      </button>
+      <button class="risk-btn" id="btn-risk" onclick="setRisk('risk')">
+        <span class="risk-dot">🔴</span>
+        ANY Risk Factor
+      </button>
+    </div>
+  </div>
+
+  <!-- Age -->
+  <div class="card">
+    <div class="card-label">Age (Hours of Life)</div>
+    <div class="age-row">
+      <input class="age-input" type="number" id="age-input" min="1" max="200" value="24"
+        oninput="onAgeInput(this.value)" onchange="onAgeInput(this.value)"/>
+      <span class="age-unit">hours</span>
+    </div>
+    <div class="quickpick">
+      <button class="qbtn" id="q6" onclick="setAge(6)">6h</button>
+      <button class="qbtn" id="q12" onclick="setAge(12)">12h</button>
+      <button class="qbtn active" id="q24" onclick="setAge(24)">24h</button>
+      <button class="qbtn" id="q48" onclick="setAge(48)">48h</button>
+      <button class="qbtn" id="q72" onclick="setAge(72)">72h</button>
+      <button class="qbtn" id="q96" onclick="setAge(96)">96h</button>
+      <button class="qbtn" id="q120" onclick="setAge(120)">&gt;120h</button>
+    </div>
+
+    <!-- DateTime calculator toggle -->
+    <div class="datetime-section">
+      <div class="dt-toggle-row">
+        <span class="dt-toggle-label">📅 Calculate from date &amp; time</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="dt-toggle" onchange="toggleDatetime(this.checked)"/>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+
+      <div class="dt-fields" id="dt-fields">
+        <!-- DOB row -->
+        <div class="dt-row" style="margin-top:14px">
+          <span class="dt-row-label">🍼 Date &amp; Time of Birth</span>
+          <div class="dt-inputs">
+            <input class="dt-input" type="date" id="dob-date"
+              oninput="onDatetimeChange()" onchange="onDatetimeChange()"/>
+            <input class="dt-input" type="time" id="dob-time"
+              oninput="onDatetimeChange()" onchange="onDatetimeChange()"/>
+          </div>
+        </div>
+
+        <!-- Sample row -->
+        <div class="dt-row">
+          <span class="dt-row-label">🩸 Date &amp; Time of Blood Sample</span>
+          <div class="dt-inputs">
+            <input class="dt-input" type="date" id="sample-date"
+              oninput="onDatetimeChange()" onchange="onDatetimeChange()"/>
+            <input class="dt-input" type="time" id="sample-time"
+              oninput="onDatetimeChange()" onchange="onDatetimeChange()"/>
+          </div>
+        </div>
+
+        <!-- Calculated HOL result -->
+        <div class="hol-result" id="hol-result">
+          <div>
+            <div class="hol-num" id="hol-num">—</div>
+            <div class="hol-unit">hours of life</div>
+            <div class="hol-breakdown" id="hol-breakdown"></div>
+          </div>
+          <button class="hol-apply-btn" onclick="applyCalculatedAge()">Apply ↑</button>
+        </div>
+        <div class="hol-error" id="hol-error"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gestation -->
+  <div class="card">
+    <div class="card-label">Gestational Age</div>
+    <div class="gest-grid">
+      <button class="gbtn active" id="g38" onclick="setGest('g38')">≥38 wks</button>
+      <button class="gbtn" id="g37" onclick="setGest('g37')">37 wks</button>
+      <button class="gbtn" id="g36" onclick="setGest('g36')">36 wks</button>
+      <button class="gbtn" id="g35" onclick="setGest('g35')">35 wks</button>
+    </div>
+  </div>
+
+  <!-- Unit toggle -->
+  <div class="unit-row">
+    <button class="ubtn active" id="u-mg" onclick="setUnit('mg')">mg/dL</button>
+    <button class="ubtn" id="u-umol" onclick="setUnit('umol')">µmol/L</button>
+  </div>
+
+  <!-- Result -->
+  <div class="card" id="result-card">
+    <div class="card-label" id="result-label">Thresholds at 24h · ≥38 wks · No Risk</div>
+    <div class="thresh-grid">
+      <div class="thresh-box pt">
+        <div class="thresh-type">Phototherapy (PT)</div>
+        <div class="thresh-val" id="pt-val">—</div>
+        <div class="thresh-unit" id="pt-unit">mg/dL</div>
+        <div class="thresh-alt" id="pt-alt"></div>
+      </div>
+      <div class="thresh-box et">
+        <div class="thresh-type">Exchange Transfusion (ET)</div>
+        <div class="thresh-val" id="et-val">—</div>
+        <div class="thresh-unit" id="et-unit">mg/dL</div>
+        <div class="thresh-alt" id="et-alt"></div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- TSB checker -->
+    <div class="tsb-label" id="tsb-label">Enter Patient TSB (mg/dL)</div>
+    <div class="tsb-row">
+      <input class="tsb-input" type="number" id="tsb-input" min="0" step="0.1" placeholder="e.g. 12.5"
+        oninput="onTSB(this.value)" onchange="onTSB(this.value)"/>
+      <span id="tsb-badge"></span>
+    </div>
+    <div class="gauge-wrap" id="gauge-wrap" style="display:none">
+      <div class="gauge-track" id="gauge-track">
+        <div class="gauge-fill" id="gauge-fill"></div>
+        <div class="gauge-marker" id="pt-marker" style="background:#b45309"></div>
+        <div class="gauge-marker" id="et-marker" style="background:#b91c1c"></div>
+      </div>
+      <div class="gauge-legends">
+        <span style="color:#6b7280">0</span>
+        <span style="color:#b45309" id="gauge-pt-lbl"></span>
+        <span style="color:#b91c1c" id="gauge-et-lbl"></span>
+        <span style="color:#6b7280" id="gauge-max-lbl"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reference table -->
+  <div class="card">
+    <div class="card-label" id="table-label">Reference Table · ≥38 wks · No Risk</div>
+    <div style="overflow-x:auto">
+      <table class="ref-table" id="ref-table">
+        <thead>
+          <tr>
+            <th>Age (h)</th>
+            <th>PT</th>
+            <th>ET</th>
+          </tr>
+        </thead>
+        <tbody id="ref-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Notes -->
+  <div class="note note-green" style="margin-top:14px">
+    <strong>Intensive PT:</strong> Start when TSB is 3 mg/dL (51 µmol/L) above PT threshold, or if TSB rising &gt;0.5 mg/dL/hr (8.5 µmol/L/hr).
+  </div>
+  <div class="note note-amber">
+    <strong>ET indications:</strong> TSB ≥ ET threshold · Signs of moderate or advanced ABE · TSB above ET threshold (higher of the two applies).
+  </div>
+  <div class="note note-red" id="risk-note" style="display:none">
+    <strong>Neurotoxicity Risk Factors include:</strong> Isoimmune haemolytic disease · G6PD deficiency or other haemolytic conditions · Sepsis · Significant clinical instability in previous 24h · Albumin &lt;30 g/L (if measured).
+  </div>
+
+  <div class="footer">
+    Adapted from AAP Guidelines (2022) · Hospital Miri NICU<br>
+    For clinical decision support only · Verify with senior clinician
+  </div>
+</div>
+
+<script>
+// ─── Data ───────────────────────────────────────────────────────────────────
+const DATA = {
+  none: {
+    label: "No Risk Factors",
+    rows: [
+      { age:6,   g38:{pt:[5.9,101], et:[18.8,321]}, g37:{pt:[5.5,94],   et:[17.8,304]}, g36:{pt:[4.9,84],   et:[16.7,285]}, g35:{pt:[3.4,58],  et:[15.6,266]} },
+      { age:12,  g38:{pt:[7.1,121], et:[19.7,337]}, g37:{pt:[6.6,113],  et:[18.7,320]}, g36:{pt:[6.0,103],  et:[17.5,299]}, g35:{pt:[5.5,94],  et:[16.4,280]} },
+      { age:24,  g38:{pt:[9.3,159], et:[21.4,366]}, g37:{pt:[8.7,149],  et:[20.3,347]}, g36:{pt:[8.2,140],  et:[19.1,327]}, g35:{pt:[7.6,130], et:[17.9,306]} },
+      { age:48,  g38:{pt:[13,222],  et:[24.0,410]}, g37:{pt:[12.4,212], et:[23.1,395]}, g36:{pt:[11.8,202], et:[21.9,374]}, g35:{pt:[11.2,191],et:[20.7,354]} },
+      { age:72,  g38:{pt:[15.8,270],et:[25.9,443]}, g37:{pt:[15.1,258], et:[25.2,431]}, g36:{pt:[14.5,248], et:[24.1,412]}, g35:{pt:[13.8,236],et:[22.9,391]} },
+      { age:96,  g38:{pt:[17.7,303],et:[27.0,462]}, g37:{pt:[17.0,291], et:[26.6,455]}, g36:{pt:[16.3,279], et:[25.5,436]}, g35:{pt:[15.6,267],et:[24.5,419]} },
+      { age:120, g38:{pt:[17.9,306],et:[27.0,462]}, g37:{pt:[17.2,294], et:[26.7,456]}, g36:{pt:[16.4,280], et:[25.7,439]}, g35:{pt:[15.7,268],et:[24.7,422]} },
+    ]
+  },
+  risk: {
+    label: "ANY Risk Factor",
+    rows: [
+      { age:6,   g38:{pt:[4.3,74],   et:[15.5,265]}, g37:{pt:[3.9,67],   et:[15.0,256]}, g36:{pt:[3.3,56],   et:[14.4,246]}, g35:{pt:[2.8,48],  et:[13.8,236]} },
+      { age:12,  g38:{pt:[5.5,94],   et:[16.3,279]}, g37:{pt:[5.0,85],   et:[15.7,268]}, g36:{pt:[4.4,75],   et:[15.2,260]}, g35:{pt:[3.9,67],  et:[14.6,250]} },
+      { age:24,  g38:{pt:[7.5,128],  et:[17.7,303]}, g37:{pt:[7.0,120],  et:[17.2,294]}, g36:{pt:[6.4,109],  et:[16.6,284]}, g35:{pt:[5.9,101], et:[16.1,275]} },
+      { age:48,  g38:{pt:[11.0,188], et:[20.1,344]}, g37:{pt:[10.5,180], et:[19.7,337]}, g36:{pt:[9.8,167],  et:[19.1,327]}, g35:{pt:[9.2,157], et:[18.5,316]} },
+      { age:72,  g38:{pt:[13.6,232], et:[22.1,378]}, g37:{pt:[13.1,224], et:[21.7,371]}, g36:{pt:[12.4,212], et:[20.9,357]}, g35:{pt:[11.6,198],et:[20.1,344]} },
+      { age:96,  g38:{pt:[15.2,260], et:[23.5,402]}, g37:{pt:[14.9,255], et:[23.1,395]}, g36:{pt:[14.0,239], et:[22.1,378]}, g35:{pt:[13.1,224],et:[21.1,361]} },
+      { age:120, g38:{pt:[15.2,260], et:[23.5,402]}, g37:{pt:[15.0,256], et:[23.2,397]}, g36:{pt:[14.1,241], et:[22.3,381]}, g35:{pt:[13.3,227],et:[21.3,364]} },
+    ]
+  }
+};
+
+const GEST_LABELS = { g38:'≥38 wks', g37:'37 wks', g36:'36 wks', g35:'35 wks' };
+const AGE_POINTS = [6,12,24,48,72,96,120];
+
+// ─── State ───────────────────────────────────────────────────────────────────
+let state = { risk:'none', age:24, gest:'g38', unit:'mg', tsb:'' };
+
+// ─── Interpolate ─────────────────────────────────────────────────────────────
+function interpolate(risk, age, gest) {
+  const rows = DATA[risk].rows;
+  const ages = rows.map(r => r.age);
+  if (age <= ages[0]) return rows[0][gest];
+  if (age >= ages[ages.length-1]) return rows[ages.length-1][gest];
+  let lo = 0, hi = 1;
+  for (let i = 0; i < ages.length-1; i++) {
+    if (age >= ages[i] && age <= ages[i+1]) { lo=i; hi=i+1; break; }
+  }
+  const f = (age - ages[lo]) / (ages[hi] - ages[lo]);
+  const lv = rows[lo][gest], hv = rows[hi][gest];
+  const lerp = (a,b) => +(a + f*(b-a)).toFixed(1);
+  return {
+    pt: [lerp(lv.pt[0], hv.pt[0]), Math.round(lv.pt[1] + f*(hv.pt[1]-lv.pt[1]))],
+    et: [lerp(lv.et[0], hv.et[0]), Math.round(lv.et[1] + f*(hv.et[1]-lv.et[1]))]
+  };
+}
+
+// ─── Render ──────────────────────────────────────────────────────────────────
+function render() {
+  const { risk, age, gest, unit, tsb } = state;
+  const res = interpolate(risk, age, gest);
+  const ptMg = res.pt[0], ptUmol = res.pt[1];
+  const etMg = res.et[0], etUmol = res.et[1];
+
+  const ptDisplay = unit === 'mg' ? ptMg : ptUmol;
+  const etDisplay = unit === 'mg' ? etMg : etUmol;
+  const ptAlt = unit === 'mg' ? `${ptUmol} µmol/L` : `${ptMg} mg/dL`;
+  const etAlt = unit === 'mg' ? `${etUmol} µmol/L` : `${etMg} mg/dL`;
+  const unitLabel = unit === 'mg' ? 'mg/dL' : 'µmol/L';
+
+  // Result label
+  document.getElementById('result-label').textContent =
+    `Thresholds at ${age}h · ${GEST_LABELS[gest]} · ${DATA[risk].label}`;
+
+  // Threshold values
+  document.getElementById('pt-val').textContent = ptDisplay;
+  document.getElementById('pt-unit').textContent = unitLabel;
+  document.getElementById('pt-alt').textContent = `= ${ptAlt}`;
+  document.getElementById('et-val').textContent = etDisplay;
+  document.getElementById('et-unit').textContent = unitLabel;
+  document.getElementById('et-alt').textContent = `= ${etAlt}`;
+
+  // TSB label
+  document.getElementById('tsb-label').textContent = `Enter Patient TSB (${unitLabel})`;
+
+  // TSB badge + gauge
+  const tsbNum = parseFloat(tsb);
+  const badge = document.getElementById('tsb-badge');
+  const gaugeWrap = document.getElementById('gauge-wrap');
+
+  if (tsb !== '' && !isNaN(tsbNum)) {
+    let cls, text;
+    if (tsbNum >= etDisplay) { cls='badge badge-et'; text='⚠ ET Threshold Met'; }
+    else if (tsbNum >= ptDisplay) { cls='badge badge-pt'; text='● PT Threshold Met'; }
+    else { cls='badge badge-ok'; text='✓ Below PT Threshold'; }
+    badge.className = cls; badge.textContent = text;
+
+    // Gauge
+    gaugeWrap.style.display = 'block';
+    const maxVal = unit === 'mg' ? 30 : 515;
+    const pct = v => Math.min(100, (Math.min(v,maxVal)/maxVal)*100).toFixed(1) + '%';
+    const fillColor = tsbNum >= etDisplay ? '#b91c1c' : tsbNum >= ptDisplay ? '#d97706' : '#16a34a';
+    document.getElementById('gauge-fill').style.width = pct(tsbNum);
+    document.getElementById('gauge-fill').style.background = fillColor;
+    document.getElementById('pt-marker').style.left = pct(ptDisplay);
+    document.getElementById('et-marker').style.left = pct(etDisplay);
+    document.getElementById('gauge-pt-lbl').textContent = `PT ${ptDisplay}`;
+    document.getElementById('gauge-et-lbl').textContent = `ET ${etDisplay}`;
+    document.getElementById('gauge-max-lbl').textContent = maxVal;
+  } else {
+    badge.className = ''; badge.textContent = '';
+    gaugeWrap.style.display = 'none';
+  }
+
+  // Reference table
+  document.getElementById('table-label').textContent =
+    `Reference Table · ${GEST_LABELS[gest]} · ${DATA[risk].label}`;
+  const tbody = document.getElementById('ref-tbody');
+  tbody.innerHTML = '';
+  DATA[risk].rows.forEach(row => {
+    const r = row[gest];
+    const ptD = unit==='mg' ? `${r.pt[0]} (${r.pt[1]})` : `${r.pt[1]} (${r.pt[0]})`;
+    const etD = unit==='mg' ? `${r.et[0]} (${r.et[1]})` : `${r.et[1]} (${r.et[0]})`;
+    const isActive = Math.abs(age - row.age) < 0.5;
+    const tr = document.createElement('tr');
+    if (isActive) tr.className = 'highlight';
+    tr.innerHTML = `<td>${row.age===120?'>120':row.age}${isActive?' ◀':''}</td><td>${ptD}</td><td>${etD}</td>`;
+    tbody.appendChild(tr);
+  });
+
+  // Table header unit note
+  document.querySelectorAll('.ref-table th')[1].textContent = `PT (${unitLabel})`;
+  document.querySelectorAll('.ref-table th')[2].textContent = `ET (${unitLabel})`;
+
+  // Risk note
+  document.getElementById('risk-note').style.display = risk==='risk' ? 'block' : 'none';
+}
+
+// ─── Controls ─────────────────────────────────────────────────────────────────
+function setRisk(v) {
+  state.risk = v;
+  document.getElementById('btn-norisk').className = 'risk-btn' + (v==='none' ? ' active-safe' : '');
+  document.getElementById('btn-risk').className = 'risk-btn' + (v==='risk' ? ' active-risk' : '');
+  render();
+}
+
+function onAgeInput(v) {
+  const n = parseFloat(v);
+  if (!isNaN(n) && n > 0) state.age = Math.min(Math.max(n, 1), 200);
+  updateQuickPick();
+  render();
+}
+
+function setAge(v) {
+  state.age = v;
+  document.getElementById('age-input').value = v;
+  updateQuickPick();
+  render();
+}
+
+function updateQuickPick() {
+  AGE_POINTS.forEach(a => {
+    const el = document.getElementById('q' + a);
+    if (el) el.className = 'qbtn' + (Math.abs(state.age - a) < 0.5 ? ' active' : '');
+  });
+}
+
+function setGest(v) {
+  state.gest = v;
+  ['g38','g37','g36','g35'].forEach(k => {
+    document.getElementById(k).className = 'gbtn' + (k===v ? ' active' : '');
+  });
+  render();
+}
+
+function setUnit(v) {
+  state.unit = v;
+  state.tsb = '';
+  document.getElementById('tsb-input').value = '';
+  document.getElementById('u-mg').className = 'ubtn' + (v==='mg' ? ' active' : '');
+  document.getElementById('u-umol').className = 'ubtn' + (v==='umol' ? ' active' : '');
+  render();
+}
+
+function onTSB(v) {
+  state.tsb = v;
+  render();
+}
+
+
+// ─── DateTime Calculator ──────────────────────────────────────────────────────
+let calculatedHOL = null;
+
+function toggleDatetime(enabled) {
+  const fields = document.getElementById('dt-fields');
+  fields.className = 'dt-fields' + (enabled ? ' visible' : '');
+  if (enabled) {
+    // Pre-fill sample time with current date/time
+    const now = new Date();
+    const pad = n => String(n).padStart(2,'0');
+    const todayStr = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+    const timeStr = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    if (!document.getElementById('sample-date').value) {
+      document.getElementById('sample-date').value = todayStr;
+      document.getElementById('sample-time').value = timeStr;
+    }
+    onDatetimeChange();
+  } else {
+    document.getElementById('hol-result').className = 'hol-result';
+    document.getElementById('hol-error').className = 'hol-error';
+    calculatedHOL = null;
+  }
+}
+
+function onDatetimeChange() {
+  const dobDate = document.getElementById('dob-date').value;
+  const dobTime = document.getElementById('dob-time').value;
+  const sDate  = document.getElementById('sample-date').value;
+  const sTime  = document.getElementById('sample-time').value;
+
+  const holResult = document.getElementById('hol-result');
+  const holError  = document.getElementById('hol-error');
+
+  // Add .filled class to inputs that have values
+  document.getElementById('dob-date').className   = 'dt-input' + (dobDate ? ' filled' : '');
+  document.getElementById('dob-time').className   = 'dt-input' + (dobTime ? ' filled' : '');
+  document.getElementById('sample-date').className = 'dt-input' + (sDate ? ' filled' : '');
+  document.getElementById('sample-time').className = 'dt-input' + (sTime ? ' filled' : '');
+
+  holResult.className = 'hol-result';
+  holError.className  = 'hol-error';
+  calculatedHOL = null;
+
+  if (!dobDate || !dobTime || !sDate || !sTime) return;
+
+  const dob    = new Date(`${dobDate}T${dobTime}:00`);
+  const sample = new Date(`${sDate}T${sTime}:00`);
+
+  if (isNaN(dob) || isNaN(sample)) {
+    holError.textContent = 'Invalid date or time entered.';
+    holError.className = 'hol-error visible';
+    return;
+  }
+  if (sample <= dob) {
+    holError.textContent = 'Sample time must be after time of birth.';
+    holError.className = 'hol-error visible';
+    return;
+  }
+
+  const diffMs   = sample - dob;
+  const diffMins = Math.floor(diffMs / 60000);
+  const totalHrs = diffMs / 3600000;
+  const hol      = Math.round(totalHrs * 10) / 10; // 1 decimal
+
+  const d = Math.floor(diffMins / 1440);
+  const h = Math.floor((diffMins % 1440) / 60);
+  const m = diffMins % 60;
+
+  let breakdown = '';
+  if (d > 0) breakdown += `${d}d `;
+  breakdown += `${h}h ${m}m`;
+
+  document.getElementById('hol-num').textContent = hol;
+  document.getElementById('hol-breakdown').textContent = breakdown;
+  holResult.className = 'hol-result visible';
+  calculatedHOL = hol;
+}
+
+function applyCalculatedAge() {
+  if (calculatedHOL === null) return;
+  const hol = calculatedHOL;
+  state.age = Math.min(Math.max(hol, 1), 200);
+  document.getElementById('age-input').value = Math.round(hol * 10) / 10;
+  updateQuickPick();
+  render();
+  // Scroll up to show result
+  document.getElementById('result-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+render();
+
+// ─── PWA Service Worker ───────────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js')
+      .then(() => console.log('SW registered'))
+      .catch(e => console.log('SW failed:', e));
+  });
+}
+
+// ─── Install prompt (Android) ─────────────────────────────────────────────────
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('install-banner').style.display = 'flex';
+});
+document.getElementById('install-btn').addEventListener('click', async () => {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    document.getElementById('install-banner').style.display = 'none';
+  }
+});
+document.getElementById('install-dismiss').addEventListener('click', () => {
+  document.getElementById('install-banner').style.display = 'none';
+});
+
+</script>
+
+<!-- Install Banner -->
+<div id="install-banner" style="display:none;position:fixed;bottom:0;left:0;right:0;background:#134d41;color:#fff;padding:14px 18px;align-items:center;justify-content:space-between;gap:10px;z-index:999;box-shadow:0 -4px 20px rgba(0,0,0,0.2);">
+  <div>
+    <div style="font-weight:800;font-size:14px;font-family:Georgia,serif;">Add to Home Screen</div>
+    <div style="font-size:12px;opacity:0.8;margin-top:2px;">Install Bili Calc for offline use</div>
+  </div>
+  <div style="display:flex;gap:8px;flex-shrink:0;">
+    <button id="install-dismiss" style="padding:8px 14px;border-radius:20px;border:1.5px solid rgba(255,255,255,0.4);background:transparent;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">Later</button>
+    <button id="install-btn" style="padding:8px 16px;border-radius:20px;border:none;background:#fff;color:#134d41;font-size:13px;font-weight:800;cursor:pointer;">Install</button>
+  </div>
+</div>
+
+</body>
+</html>
